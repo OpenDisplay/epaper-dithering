@@ -1,5 +1,17 @@
 # Changelog
 
+## [7.1.0](https://github.com/OpenDisplay/epaper-dithering/compare/epaper-dithering-v7.0.1...epaper-dithering-v7.1.0) (2026-12-01)
+
+
+### Features
+
+* build a palette from media-relative Lab under a named white point ([bfd28b5](https://github.com/OpenDisplay/epaper-dithering/commit/bfd28b5a02f61d0b2be665e16e0c5eba4a29a427))
+
+
+### Documentation
+
+* from_relative_lab is for Lab values; WhitePoint is non_exhaustive ([75b2fab](https://github.com/OpenDisplay/epaper-dithering/commit/75b2fab9dd10f644b99cbdd5a64566e88f0e48ab))
+
 ## [7.0.1](https://github.com/OpenDisplay/epaper-dithering/compare/epaper-dithering-v7.0.0...epaper-dithering-v7.0.1) (2026-11-13)
 
 
