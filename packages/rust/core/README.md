@@ -47,6 +47,10 @@ let palette = Palette::from_absolute_lab(
 std::fs::write("my_panel.json", palette.to_json())?;
 ```
 
+Lab that is already relative to the paper white (media-relative, as spectrophotometers and ICC
+tools report it under D50) goes to `Palette::from_relative_lab(entries, WhitePoint::D50, measured)`:
+D50 values are Bradford-adapted to D65 and nothing is renormalised.
+
 `Palette::new` rejects a `white` entry more than ΔE 0.5 from L\* 100 (the error names
 `from_absolute_lab`), fewer than 2 or more than 256 entries, and duplicate ink names or nominals.
 Example files live in the repository's `examples/palettes/`; they are not part of the crate.

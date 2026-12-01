@@ -7,8 +7,8 @@
 
 use std::fmt;
 
-use crate::lab::{adapt_to_white, delta_e76, lab_to_srgb, srgb_to_lab};
-pub use crate::lab::Lab;
+use crate::lab::{adapt_to_white, delta_e76, lab_to_srgb, relative_to_d65, srgb_to_lab};
+pub use crate::lab::{Lab, WhitePoint};
 
 /// Maximum ΔE76 distance of a `white` ink from `[100, 0, 0]` that still counts as normalised.
 pub const WHITE_TOLERANCE: f64 = 0.5;
@@ -143,6 +143,21 @@ impl Palette {
             } else {
                 adapt_to_white(e.appearance, white)
             };
+        }
+        Self::new(entries, measured)
+    }
+
+    /// Build a palette from CIELAB values that are already relative to the panel's white, measured
+    /// against `white_point` (media-relative: paper white is L\* 100, a\* = b\* = 0). Values under
+    /// D50, as spectrophotometers report them, are Bradford-adapted to D65. Nothing is renormalised:
+    /// the reference white need not be an entry, and an entry lighter than it stays lighter.
+    pub fn from_relative_lab(
+        mut entries: Vec<PaletteEntry>,
+        white_point: WhitePoint,
+        measured: bool,
+    ) -> Result<Self, PaletteError> {
+        for e in &mut entries {
+            e.appearance = relative_to_d65(e.appearance, white_point);
         }
         Self::new(entries, measured)
     }
@@ -324,6 +339,60 @@ mod tests {
     fn from_absolute_lab_rejects_bad_white_index() {
         let err = Palette::from_absolute_lab(vec![entry(30.0, 0.0, 0.0), entry(60.0, 0.0, 0.0)], 5, false).unwrap_err();
         assert_eq!(err, PaletteError::WhiteIndexOutOfRange(5));
+    }
+
+    #[test]
+    fn from_relative_lab_d65_takes_the_entries_as_they_are() {
+        let p = Palette::from_relative_lab(vec![entry(20.0, 1.0, -2.0), entry(95.0, 0.0, 2.0)], WhitePoint::D65, true)
+            .unwrap();
+        assert_eq!(p.entries()[0].appearance, Lab { l: 20.0, a: 1.0, b: -2.0 });
+        assert_eq!(p.entries()[1].appearance, Lab { l: 95.0, a: 0.0, b: 2.0 });
+        assert!(p.measured());
+    }
+
+    #[test]
+    fn from_relative_lab_d50_adapts_with_bradford() {
+        // sRGB red: (54.29, 80.81, 69.89) under D50 (Bradford-adapted) is (53.24, 80.09, 67.20) under D65.
+        let entries = vec![entry(54.2917, 80.8125, 69.8851), entry(10.0, 0.0, 0.0)];
+        let p = Palette::from_relative_lab(entries, WhitePoint::D50, false).unwrap();
+        let red = p.entries()[0].appearance;
+        assert_relative_eq!(red.l, 53.2408, epsilon = 0.05);
+        assert_relative_eq!(red.a, 80.0925, epsilon = 0.05);
+        assert_relative_eq!(red.b, 67.2032, epsilon = 0.05);
+    }
+
+    #[test]
+    fn from_relative_lab_d50_keeps_neutrals_and_never_renormalises() {
+        // Media-relative: the reference white need not be an entry, and an entry may be lighter.
+        let p = Palette::from_relative_lab(
+            vec![entry(5.0, 0.0, 0.0), entry(95.0, 0.0, 0.0), entry(100.0, 0.0, 0.0), entry(101.5, 0.0, 0.0)],
+            WhitePoint::D50,
+            false,
+        )
+        .unwrap();
+        for (got, l) in p.entries().iter().zip([5.0, 95.0, 100.0, 101.5]) {
+            assert_relative_eq!(got.appearance.l, l, epsilon = 1e-9);
+            assert_relative_eq!(got.appearance.a, 0.0, epsilon = 1e-9);
+            assert_relative_eq!(got.appearance.b, 0.0, epsilon = 1e-9);
+        }
+    }
+
+    #[test]
+    fn from_relative_lab_still_checks_a_named_white() {
+        let err = Palette::from_relative_lab(
+            vec![ink(90.0, 0.0, 0.0, "white", [255, 255, 255]), entry(20.0, 0.0, 0.0)],
+            WhitePoint::D50,
+            false,
+        )
+        .unwrap_err();
+        assert!(matches!(err, PaletteError::WhiteNotNormalised { .. }), "{err:?}");
+    }
+
+    #[test]
+    fn white_points_are_named() {
+        assert_eq!(WhitePoint::from_name("D50"), Some(WhitePoint::D50));
+        assert_eq!(WhitePoint::from_name("d65"), Some(WhitePoint::D65));
+        assert_eq!(WhitePoint::from_name("A"), None);
     }
 
     #[test]

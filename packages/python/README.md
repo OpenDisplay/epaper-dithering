@@ -115,6 +115,20 @@ palette = Palette.from_absolute_lab(
 print(palette.to_json())  # save it as a palette file
 ```
 
+Spectrophotometers and ICC tools often report Lab that is already relative to the paper white
+(media-relative, so paper white is L\* 100, a\* = b\* = 0) and measured against D50. Give those
+to `from_relative_lab` with the white point; D50 values are Bradford-adapted to the D65 this
+library works in, and nothing is renormalised, so an entry lighter than the paper white stays
+lighter:
+
+```python
+palette = Palette.from_relative_lab(
+    [PaletteEntry((22.4, 0.3, -1.1)), PaletteEntry((100.0, 0.0, 0.0)), PaletteEntry((48.9, 52.1, 31.7))],
+    white_point="D50",
+    measured=True,
+)
+```
+
 `Palette(entries)` itself never guesses: if the entry named `white` is more than ΔE 0.5 from
 L\* 100, it raises `PaletteError` and tells you to use `from_absolute_lab`. Palettes without a
 `white` entry are taken as already normalised. If you only have sRGB values, use

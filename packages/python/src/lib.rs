@@ -3,7 +3,7 @@ use epaper_dithering_core::{
     dbs::DbsParams,
     dither,
     enums::DitherMode,
-    palette::{Ink, Lab, Palette, PaletteEntry},
+    palette::{Ink, Lab, Palette, PaletteEntry, WhitePoint},
     types::ImageBuffer,
     DitherOptions,
 };
@@ -66,6 +66,15 @@ impl PyPalette {
     #[pyo3(signature = (entries, white_index, measured=false))]
     fn from_absolute_lab(entries: Vec<EntryTuple>, white_index: usize, measured: bool) -> PyResult<Self> {
         let inner = Palette::from_absolute_lab(entries_from_tuples(entries)?, white_index, measured).map_err(palette_err)?;
+        Ok(Self { inner })
+    }
+
+    #[staticmethod]
+    #[pyo3(signature = (entries, white_point, measured=false))]
+    fn from_relative_lab(entries: Vec<EntryTuple>, white_point: &str, measured: bool) -> PyResult<Self> {
+        let white_point = WhitePoint::from_name(white_point)
+            .ok_or_else(|| palette_err(format!("unknown white point {white_point:?}; use \"D50\" or \"D65\"")))?;
+        let inner = Palette::from_relative_lab(entries_from_tuples(entries)?, white_point, measured).map_err(palette_err)?;
         Ok(Self { inner })
     }
 

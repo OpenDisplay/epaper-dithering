@@ -14,6 +14,7 @@ import os
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 import epaper_dithering._rs as _rs
 
@@ -99,6 +100,22 @@ class Palette:
     def from_absolute_lab(cls, entries: Sequence[PaletteEntry], white_index: int, measured: bool = False) -> Palette:
         """Build from absolute measurements, normalising so `entries[white_index]` is L* 100."""
         return cls._wrap(_rs.Palette.from_absolute_lab([e.as_tuple() for e in entries], white_index, measured))
+
+    @classmethod
+    def from_relative_lab(
+        cls,
+        entries: Sequence[PaletteEntry],
+        white_point: Literal["D50", "D65"],
+        measured: bool = False,
+    ) -> Palette:
+        """Build from CIELAB already relative to the panel's white (paper white is L* 100, a* = b* = 0).
+
+        `white_point` is the white the values were measured against: "D50" as spectrophotometers
+        and ICC media-relative values report them (Bradford-adapted to D65 here), or "D65".
+        Nothing is renormalised: the reference white need not be an entry, and an entry lighter
+        than it stays lighter.
+        """
+        return cls._wrap(_rs.Palette.from_relative_lab([e.as_tuple() for e in entries], white_point, measured))
 
     @classmethod
     def from_srgb(

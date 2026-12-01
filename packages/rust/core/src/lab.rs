@@ -18,6 +18,30 @@ pub(crate) const D65: [f64; 3] = [
     SRGB_TO_XYZ[2][0] + SRGB_TO_XYZ[2][1] + SRGB_TO_XYZ[2][2],
 ];
 
+/// CIE D50 reference white in XYZ (2 degree observer): the white reflective instruments and
+/// ICC profiles report CIELAB against.
+const D50: [f64; 3] = [0.964_22, 1.0, 0.825_21];
+
+/// The reference white a set of CIELAB values is relative to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WhitePoint {
+    /// CIE D50, 2 degree: what spectrophotometers and ICC media-relative values use.
+    D50,
+    /// The D65 white of sRGB, which palettes work in.
+    D65,
+}
+
+impl WhitePoint {
+    /// The white point named `name` (`"D50"` or `"D65"`, any case).
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name.to_ascii_uppercase().as_str() {
+            "D50" => Some(Self::D50),
+            "D65" => Some(Self::D65),
+            _ => None,
+        }
+    }
+}
+
 // Linear sRGB → XYZ (D65), IEC 61966-2-1. The middle row is relative luminance.
 pub(crate) const SRGB_TO_XYZ: [[f64; 3]; 3] = [
     [0.412_456_4, 0.357_576_1, 0.180_437_5],
@@ -98,6 +122,24 @@ pub fn lab_to_srgb(lab: Lab) -> [u8; 3] {
 /// CIE76 colour difference.
 pub fn delta_e76(x: Lab, y: Lab) -> f64 {
     ((x.l - y.l).powi(2) + (x.a - y.a).powi(2) + (x.b - y.b).powi(2)).sqrt()
+}
+
+/// CIELAB relative to `white_point` → the same colour relative to D65, Bradford-adapted so the
+/// reference white maps to the D65 white: L\* 100, a\* = b\* = 0 stays exactly that, and every
+/// other value keeps its place relative to that white.
+pub fn relative_to_d65(lab: Lab, white_point: WhitePoint) -> Lab {
+    match white_point {
+        WhitePoint::D65 => lab,
+        WhitePoint::D50 => {
+            let xyz = lab_to_xyz(lab);
+            let xyz_d50 = [xyz[0] / D65[0] * D50[0], xyz[1] / D65[1] * D50[1], xyz[2] / D65[2] * D50[2]];
+            let src = mul(&BRADFORD, D50);
+            let dst = mul(&BRADFORD, D65);
+            let cone = mul(&BRADFORD, xyz_d50);
+            let scaled = [cone[0] * dst[0] / src[0], cone[1] * dst[1] / src[1], cone[2] * dst[2] / src[2]];
+            xyz_to_lab(mul(&invert(&BRADFORD), scaled))
+        }
+    }
 }
 
 /// Bradford-adapt `colour` so that `white` becomes D65 white (L\* 100, a\* = b\* = 0).

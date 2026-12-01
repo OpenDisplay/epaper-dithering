@@ -65,6 +65,24 @@ class TestValidation:
         palette = Palette.from_absolute_lab(entries, white_index=1, measured=True)
         assert palette.entries[1].appearance == pytest.approx((100.0, 0.0, 0.0), abs=1e-9)
 
+    def test_from_relative_lab_adapts_d50_to_d65(self):
+        # sRGB red: (54.29, 80.81, 69.89) under D50 (Bradford-adapted) is (53.24, 80.09, 67.20) under D65.
+        entries = [PaletteEntry((54.2917, 80.8125, 69.8851)), PaletteEntry((10.0, 0.0, 0.0))]
+        palette = Palette.from_relative_lab(entries, white_point="D50", measured=True)
+        assert palette.entries[0].appearance == pytest.approx((53.2408, 80.0925, 67.2032), abs=0.05)
+        assert palette.measured
+
+    def test_from_relative_lab_never_renormalises(self):
+        entries = [PaletteEntry((5.0, 0.0, 0.0)), PaletteEntry((95.0, 0.0, 0.0)), PaletteEntry((101.5, 0.0, 0.0))]
+        palette = Palette.from_relative_lab(entries, white_point="D50")
+        lightness = [e.appearance[0] for e in palette.entries]
+        assert lightness == pytest.approx([5.0, 95.0, 101.5], abs=1e-9)
+
+    def test_from_relative_lab_names_an_unknown_white_point(self):
+        entries = [PaletteEntry((5.0, 0.0, 0.0)), PaletteEntry((95.0, 0.0, 0.0))]
+        with pytest.raises(PaletteError, match="white point"):
+            Palette.from_relative_lab(entries, white_point="A")  # type: ignore[arg-type]
+
     def test_duplicate_name_raises_palette_error(self):
         entries = [
             PaletteEntry((0.0, 0.0, 0.0), name="black", nominal="#000000"),
