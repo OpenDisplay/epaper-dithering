@@ -55,6 +55,16 @@ export class Palette {
     return Palette.wrap(WasmPalette.fromAbsoluteLab(JSON.stringify(entries), whiteIndex, measured));
   }
 
+  /**
+   * Build from CIELAB already relative to the panel's white (paper white is L* 100, a* = b* = 0),
+   * measured against `whitePoint`: 'D50' as spectrophotometers and ICC media-relative values
+   * report it (Bradford-adapted to D65 here), or 'D65'. Nothing is renormalised: the reference
+   * white need not be an entry, and an entry lighter than it stays lighter.
+   */
+  static fromRelativeLab(entries: PaletteEntry[], whitePoint: 'D50' | 'D65', measured = false): Palette {
+    return Palette.wrap(WasmPalette.fromRelativeLab(JSON.stringify(entries), whitePoint, measured));
+  }
+
   /** Build from sRGB colours; every colour is normalised to the `white` ink if there is one. */
   static fromSrgb(colors: SrgbColor[], measured = false): Palette {
     const raw = colors.map(({ rgb, name, nominal }) => ({ rgb: [rgb.r, rgb.g, rgb.b], name, nominal }));

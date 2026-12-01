@@ -3,7 +3,7 @@ use epaper_dithering_core::{
     dbs::DbsParams,
     dither,
     enums::DitherMode,
-    palette::{parse_nominal, Ink, Lab, Palette, PaletteEntry},
+    palette::{parse_nominal, Ink, Lab, Palette, PaletteEntry, WhitePoint},
     types::ImageBuffer,
     DitherOptions,
 };
@@ -32,6 +32,17 @@ fn ink(i: usize, name: Option<String>, nominal: Option<String>) -> Result<Option
     }
 }
 
+fn entries_from_json(entries_json: &str) -> Result<Vec<PaletteEntry>, JsValue> {
+    let raw: Vec<EntryIn> = serde_json::from_str(entries_json).map_err(js_err)?;
+    raw.into_iter()
+        .enumerate()
+        .map(|(i, e)| {
+            let [l, a, b] = e.appearance;
+            Ok(PaletteEntry { appearance: Lab { l, a, b }, ink: ink(i, e.name, e.nominal)? })
+        })
+        .collect()
+}
+
 fn js_err(e: impl ToString) -> JsValue {
     JsValue::from_str(&e.to_string())
 }
@@ -54,16 +65,21 @@ impl WasmPalette {
     /// normalising so `entries[white_index]` becomes L* 100, a* = b* = 0.
     #[wasm_bindgen(js_name = fromAbsoluteLab)]
     pub fn from_absolute_lab(entries_json: &str, white_index: usize, measured: bool) -> Result<WasmPalette, JsValue> {
-        let raw: Vec<EntryIn> = serde_json::from_str(entries_json).map_err(js_err)?;
-        let entries = raw
-            .into_iter()
-            .enumerate()
-            .map(|(i, e)| {
-                let [l, a, b] = e.appearance;
-                Ok(PaletteEntry { appearance: Lab { l, a, b }, ink: ink(i, e.name, e.nominal)? })
-            })
-            .collect::<Result<Vec<_>, JsValue>>()?;
-        Palette::from_absolute_lab(entries, white_index, measured).map(|inner| WasmPalette { inner }).map_err(js_err)
+        Palette::from_absolute_lab(entries_from_json(entries_json)?, white_index, measured)
+            .map(|inner| WasmPalette { inner })
+            .map_err(js_err)
+    }
+
+    /// Build from CIELAB already relative to the panel's white (`[{appearance, name?, nominal?}]`
+    /// as JSON), measured against `white_point` ("D50" or "D65"); D50 values are
+    /// Bradford-adapted to D65. Nothing is renormalised.
+    #[wasm_bindgen(js_name = fromRelativeLab)]
+    pub fn from_relative_lab(entries_json: &str, white_point: &str, measured: bool) -> Result<WasmPalette, JsValue> {
+        let white_point = WhitePoint::from_name(white_point)
+            .ok_or_else(|| js_err(format!("unknown white point {white_point:?}; use \"D50\" or \"D65\"")))?;
+        Palette::from_relative_lab(entries_from_json(entries_json)?, white_point, measured)
+            .map(|inner| WasmPalette { inner })
+            .map_err(js_err)
     }
 
     /// Build from sRGB colours (`[{rgb: [r, g, b], name?, nominal?}]` as JSON); normalises to

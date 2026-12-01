@@ -107,7 +107,10 @@ palette.toJson();       // save it as a palette file
 ```
 
 From measurements, use `Palette.fromAbsoluteLab(entries, whiteIndex, measured)` (absolute CIELAB,
-normalised so `entries[whiteIndex]` becomes L\* 100) or `Palette.fromSrgb([{ rgb: { r, g, b }, name?, nominal? }, ...])`.
+normalised so `entries[whiteIndex]` becomes L\* 100), `Palette.fromRelativeLab(entries, 'D50', measured)`
+(Lab already relative to the paper white, as spectrophotometers report it; D50 is Bradford-adapted to
+D65 and nothing is renormalised; with a reflectance spectrum, compute D65 Lab from it directly instead)
+or `Palette.fromSrgb([{ rgb: { r, g, b }, name?, nominal? }, ...])`.
 
 Constructors throw on invalid palettes: fewer than 2 or more than 256 entries, an appearance that is
 not finite, duplicate ink names or nominals, malformed files, or a `white` entry more than ΔE 0.5

@@ -68,6 +68,32 @@ describe('Palette', () => {
     expect(palette.measured).toBe(true);
   });
 
+  it('adapts D50 media-relative Lab to D65 with fromRelativeLab', () => {
+    // sRGB red: (54.29, 80.81, 69.89) under D50 (Bradford-adapted) is (53.24, 80.09, 67.20) under D65.
+    const palette = Palette.fromRelativeLab([
+      { appearance: [54.2917, 80.8125, 69.8851] },
+      { appearance: [10, 0, 0] },
+    ], 'D50', true);
+    const [l, a, b] = palette.entries[0].appearance;
+    expect(Math.abs(l - 53.2408)).toBeLessThan(0.05);
+    expect(Math.abs(a - 80.0925)).toBeLessThan(0.05);
+    expect(Math.abs(b - 67.2032)).toBeLessThan(0.05);
+    expect(palette.measured).toBe(true);
+  });
+
+  it('never renormalises with fromRelativeLab', () => {
+    const palette = Palette.fromRelativeLab([
+      { appearance: [5, 0, 0] },
+      { appearance: [95, 0, 0] },
+      { appearance: [101.5, 0, 0] },
+    ], 'D50');
+    expect(palette.entries.map((e) => e.appearance[0])).toEqual([5, 95, 101.5].map((l) => expect.closeTo(l, 9)));
+  });
+
+  it('names an unknown white point', () => {
+    expect(() => Palette.fromRelativeLab([{ appearance: [5, 0, 0] }, { appearance: [95, 0, 0] }], 'A' as 'D50')).toThrow(/white point/);
+  });
+
   it('builds from sRGB with fromSrgb, normalising to the white ink', () => {
     const palette = Palette.fromSrgb([
       { rgb: { r: 26, g: 13, b: 35 }, name: 'black', nominal: '#000000' },

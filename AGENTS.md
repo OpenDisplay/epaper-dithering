@@ -75,7 +75,8 @@ ordered list of entries; each has an `appearance` (CIELAB D65, **normalised so t
 `white` is L\* 100, a\* = b\* = 0**; constructors reject anything else, with an error naming
 `from_absolute_lab`) and an optional `Ink { name, nominal }`. Palettes are loaded from versioned
 `epaper-palette` JSON files (`core/src/palette_file.rs`), built from absolute measurements
-(`from_absolute_lab`) or from sRGB (`from_srgb`). Example files live in `examples/palettes/`; they
+(`from_absolute_lab`), from media-relative Lab under a named white point (`from_relative_lab`:
+D50 is Bradford-adapted to D65, never renormalised) or from sRGB (`from_srgb`). Example files live in `examples/palettes/`; they
 are never shipped in the crate, wheel or npm package and no API returns them.
 
 - Named inks drive two behaviours, both on by default: **anchoring** (`core/src/anchor.rs`: a damped local
