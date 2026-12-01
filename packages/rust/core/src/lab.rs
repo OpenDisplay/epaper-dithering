@@ -24,6 +24,7 @@ const D50: [f64; 3] = [0.964_22, 1.0, 0.825_21];
 
 /// The reference white a set of CIELAB values is relative to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum WhitePoint {
     /// CIE D50, 2 degree: what spectrophotometers and ICC media-relative values use.
     D50,

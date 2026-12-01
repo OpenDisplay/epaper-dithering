@@ -119,7 +119,9 @@ Spectrophotometers and ICC tools often report Lab that is already relative to th
 (media-relative, so paper white is L\* 100, a\* = b\* = 0) and measured against D50. Give those
 to `from_relative_lab` with the white point; D50 values are Bradford-adapted to the D65 this
 library works in, and nothing is renormalised, so an entry lighter than the paper white stays
-lighter:
+lighter. If you have the reflectance spectrum itself, compute D65 Lab from it directly instead
+(more exact than adapting from D50) and use `from_absolute_lab`; `from_relative_lab` is for when
+only Lab values are at hand:
 
 ```python
 palette = Palette.from_relative_lab(

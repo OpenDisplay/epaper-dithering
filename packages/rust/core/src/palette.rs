@@ -151,6 +151,8 @@ impl Palette {
     /// against `white_point` (media-relative: paper white is L\* 100, a\* = b\* = 0). Values under
     /// D50, as spectrophotometers report them, are Bradford-adapted to D65. Nothing is renormalised:
     /// the reference white need not be an entry, and an entry lighter than it stays lighter.
+    /// For when only Lab values are at hand: a reflectance spectrum gives D65 Lab more exactly
+    /// computed directly than adapted from D50.
     pub fn from_relative_lab(
         mut entries: Vec<PaletteEntry>,
         white_point: WhitePoint,
