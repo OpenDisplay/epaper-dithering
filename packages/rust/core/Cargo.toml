@@ -24,6 +24,6 @@ name = "dithering"
 harness = false
 
 [dev-dependencies]
-approx = "0.5"  # float comparisons in tests: assert_relative_eq!
+approx = "0.7"  # float comparisons in tests: assert_relative_eq!
 criterion = { version = "0.8", features = ["html_reports"] }
 image = "0.25"  # image loading/saving for examples
